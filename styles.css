@@ -17,7 +17,10 @@ h2 { font-size: 1.15rem; margin: 1.25rem 0 .5rem; }
 #nav .brand { display: none; }
 #nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .72rem; color: var(--mut); }
 #nav a .ico { font-size: 1.35rem; line-height: 1; }
+#nav a { text-align: center; }
 #nav a.active { color: var(--acc); }
+#nav a.has-pend { font-weight: 700; }
+#nav a.has-pend:not(.active) { color: var(--txt); }
 .only-wide { display: none !important; }
 #view { padding: 16px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); max-width: 1400px; margin: 0 auto; outline: none; }
 @media (min-width: 800px) {

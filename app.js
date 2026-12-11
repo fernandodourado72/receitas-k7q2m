@@ -508,8 +508,17 @@ function vImportar(v) {
 }
 
 /* ---------- Navegação ---------- */
+function atualizarContador() {
+  const n = receitas.filter((r) => r.estado === 'pendente').length;
+  const a = document.querySelector('#nav a[data-route="pendentes"]');
+  if (!a) return;
+  a.classList.toggle('has-pend', n > 0);
+  a.querySelector('.lbl').textContent = n ? `Por completar (${n})` : 'Por completar';
+}
+
 async function route() {
   libertarEcra();
+  atualizarContador();
   const [caminho, query] = location.hash.replace(/^#/, '').split('?');
   const partes = caminho.split('/').filter(Boolean);
   const params = new URLSearchParams(query || '');
