@@ -1,6 +1,6 @@
 // Service worker: guarda a app em cache para funcionar offline.
 // Os vídeos incorporados (Instagram, TikTok, Facebook) continuam a precisar de internet.
-const CACHE = 'receitas-v1';
+const CACHE = 'receitas-v2';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,8 +18,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // A partilha chega como index.html?url=...: serve a página em cache, ignorando a query.
+  // Rede primeiro, para receber sempre a versão mais recente; sem ligação, usa a cópia guardada.
+  // A partilha chega como index.html?url=...: sem ligação serve a página em cache, ignorando a query.
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request))
+    fetch(e.request).then((res) => {
+      if (res.ok) { const c = res.clone(); caches.open(CACHE).then((k) => k.put(e.request, c)); }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });

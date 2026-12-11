@@ -124,7 +124,7 @@ function sanear(o) {
 }
 
 /* ---------- Ligações e vídeo incorporado ---------- */
-const HOSTS = { 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube' };
+const HOSTS = { 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'fb.com': 'Facebook', 'fb.me': 'Facebook', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube' };
 function plataforma(url) {
   try {
     const host = new URL(url).hostname.replace(/^(www|m|vm|vt|web)\./, '');
@@ -452,12 +452,18 @@ async function adicionarLinks(links) {
 
 function vImportar(v) {
   const resultado = h('p', { class: 'muted', role: 'status' });
-  const dizer = ({ novas, repetidas }) => { resultado.textContent = `${novas} nova(s) por completar; ${repetidas} já existiam ou foram ignoradas.`; };
+  const avisar = (msg) => { resultado.textContent = msg; toast(msg); };
+  const dizer = ({ novas, repetidas }) => {
+    if (novas) {
+      toast(`${novas} receita(s) adicionada(s) em Por completar.` + (repetidas ? ` ${repetidas} já existiam.` : ''));
+      location.hash = '#/pendentes';
+    } else avisar(`Nada de novo: ${repetidas} link(s) já estavam guardados.`);
+  };
   const area = h('textarea', { placeholder: 'Um link por linha (Instagram, TikTok, Facebook ou YouTube)', style: 'min-height:140px' });
   const ficheiroExp = h('input', { type: 'file', accept: '.json,.html,.htm,.txt,.csv', multiple: true, onchange: async (e) => {
     const todos = new Set();
     for (const f of e.target.files) extrairLinks(await f.text()).forEach((l) => todos.add(l));
-    if (!todos.size) { resultado.textContent = 'Não encontrei links de Instagram, TikTok, Facebook ou YouTube nesses ficheiros.'; return; }
+    if (!todos.size) { avisar('Não encontrei links de Instagram, TikTok, Facebook ou YouTube nesses ficheiros.'); return; }
     dizer(await adicionarLinks([...todos]));
   } });
   const ficheiroCopia = h('input', { type: 'file', accept: '.json', onchange: async (e) => {
@@ -474,23 +480,23 @@ function vImportar(v) {
         await DB.gravar(s); n++;
       }
       await recarregar();
-      resultado.textContent = `${n} receita(s) restaurada(s) ou atualizada(s).`;
-    } catch (_) { resultado.textContent = 'O ficheiro não é uma cópia de segurança válida.'; }
+      avisar(`${n} receita(s) restaurada(s) ou atualizada(s).`);
+    } catch (_) { avisar('O ficheiro não é uma cópia de segurança válida.'); }
   } });
   v.append(h('h1', {}, 'Importar'),
     h('div', { class: 'panel' }, h('h2', {}, 'Colar links'),
       area,
+      resultado,
       h('div', { class: 'btns' }, h('button', { class: 'btn primary', type: 'button', onclick: async () => {
         const l = extrairLinks(area.value);
-        if (!l.length) { resultado.textContent = 'Não encontrei links reconhecidos.'; return; }
-        dizer(await adicionarLinks(l)); area.value = '';
+        if (!l.length) { avisar('Não encontrei links reconhecidos. Aceito Instagram, TikTok, Facebook e YouTube.'); return; }
+        area.value = ''; dizer(await adicionarLinks(l));
       } }, 'Importar links'))),
     h('div', { class: 'panel' }, h('h2', {}, 'Ficheiros de exportação das plataformas'),
       h('p', { class: 'muted' }, 'Pede a exportação dos teus dados no Instagram, Facebook e TikTok (formato JSON) e escolhe aqui os ficheiros. A app procura os links dos vídeos e cria uma receita por completar para cada um. Não distingue guardados de outros links: revê a lista no fim.'),
       ficheiroExp),
     h('div', { class: 'panel' }, h('h2', {}, 'Partilhar a partir de outras apps'),
       h('p', { class: 'muted' }, 'Depois de instalares a app no Android, carrega em Partilhar num vídeo do Instagram ou do TikTok e escolhe "Receitas". A receita aparece em Por completar.')),
-    resultado,
     h('div', { class: 'panel' }, h('h2', {}, 'Cópia de segurança'),
       h('div', { class: 'btns' },
         h('button', { class: 'btn', type: 'button', onclick: () => {
